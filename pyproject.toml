@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tfvims"
+version = "0.2.0"
+authors = [{ name = "brisorm" }]
+description = "TFVIMS player — Transparent 60-FPS ASCII TUI music player for YouTube & SoundCloud"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "yt-dlp",
+    "pypresence",
+    "textual",
+    "numpy",
+    "pillow",
+    "dbus-fast",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio"]
+
+[project.scripts]
+tfvims = "src.__main__:main"
+music-player = "src.__main__:main"
+
+[tool.setuptools]
+packages = ["src"]

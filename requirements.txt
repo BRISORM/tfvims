@@ -1,0 +1,6 @@
+yt-dlp
+pypresence
+textual
+numpy
+pillow
+dbus-fast
