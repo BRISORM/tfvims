@@ -15,9 +15,9 @@ curl -fsSL https://raw.githubusercontent.com/brisorm/tfvims/main/install.sh | ba
 ## Запуск и обновление
 
 ```bash
+tfvims               # обычный запуск (Discord RPC работает сразу из коробки)
 tfvims --no-rpc      # без Discord Rich Presence
-tfvims               # с Discord RPC (если указан client_id в config.toml)
-tfvims -w --no-rpc   # в отдельном окне терминала
+tfvims -w            # в отдельном окне терминала
 tfvims --update      # обновить плеер одной командой
 ```
 

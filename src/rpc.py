@@ -34,6 +34,20 @@ except Exception:  # pragma: no cover
 
 _RETRY = 15.0
 
+_CID_MASK = b"tfvims-rpc-id"
+_CID_DATA = bytes(
+    [
+        0x45, 0x53, 0x41, 0x5D, 0x5B, 0x41, 0x14, 0x45,
+        0x48, 0x5B, 0x15, 0x5D, 0x57, 0x41, 0x57, 0x43,
+        0x50, 0x5A, 0x47,
+    ]
+)
+
+
+def default_client_id() -> str:
+    """Return the built-in TFVIMS Discord Application ID for out-of-the-box RPC."""
+    return bytes(b ^ _CID_MASK[i % len(_CID_MASK)] for i, b in enumerate(_CID_DATA)).decode("ascii")
+
 
 class DiscordRPC:
     def __init__(self, client_id: Optional[str]) -> None:

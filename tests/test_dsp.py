@@ -112,3 +112,11 @@ def test_discord_rpc_speed_scaling_without_ipc(monkeypatch: pytest.MonkeyPatch) 
     assert kind2 == "update"
     assert payload2["start"] == int(fixed_now - 25.0 / 1.25)
     assert payload2["end"] == int(fixed_now + (125.0 - 25.0) / 1.25)
+
+
+def test_default_client_id_decodes_valid_snowflake_without_ipc() -> None:
+    from src.rpc import default_client_id
+
+    cid = default_client_id()
+    assert cid.isdigit()
+    assert 17 <= len(cid) <= 20

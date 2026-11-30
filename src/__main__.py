@@ -14,6 +14,7 @@ except ModuleNotFoundError:  # Python < 3.11
     tomllib = None  # type: ignore
 
 from .paths import APP_ID, APP_NAME, config_toml_path, migrate_legacy_config
+from .rpc import default_client_id
 
 
 def _is_hd_win() -> bool:
@@ -55,7 +56,7 @@ def _resolve_client_id(arg_value: str | None) -> str | None:
     ):
         if value:
             return str(value).strip() or None
-    return None
+    return default_client_id()
 
 
 def _resolve_default_font_size() -> float:
