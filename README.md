@@ -1,37 +1,34 @@
 # TFVIMS player (`tfvims`)
 
-Transparent **60-FPS 2-pane ASCII TUI** music player for **YouTube** & **SoundCloud**, built for Hyprland / Kitty glass blur + dynamic **Serpantinum** (`matugen`) wallpaper colors.
+Прозрачный 60-FPS ASCII TUI музыкальный плеер для YouTube и SoundCloud.  
+Репозиторий сделан для удобного распространения среди знакомых и быстрого получения обновлений.
 
-## One-Command Install (Arch / Ubuntu / Debian / Fedora)
+## Установка одной командой (Arch / Ubuntu / Debian / Fedora)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/brisorm/tfvims/main/install.sh | bash
 ```
 
-Launch:
+Скрипт сам поставит нужные пакеты (`mpv`, `python3`, `git`, `cava`), создаст изолированное окружение и добавит `tfvims` в `PATH`.
+
+## Запуск и обновление
 
 ```bash
-tfvims --no-rpc              # run with Discord RPC disabled
-tfvims                       # full experience (with Discord RPC if config.toml has client_id)
-tfvims -w --no-rpc           # open in a dedicated 6.0pt window (--class tfvims)
-tfvims --fps 24              # 24 FPS mode (toggle live with Shift+F)
+tfvims --no-rpc      # без Discord Rich Presence
+tfvims               # с Discord RPC (если указан client_id в config.toml)
+tfvims -w --no-rpc   # в отдельном окне терминала
+tfvims --update      # обновить плеер одной командой
 ```
 
-Update anytime in one command:
+Личные данные (избранное, плейлисты, настройки, состояние очереди) лежат в `~/.config/tfvims/`, кэш — в `~/.cache/tfvims/`. При обновлении ничего не теряется.
 
-```bash
-tfvims --update
-```
+## Основное управление
 
-> Your config, favorites, playlists, session state, and lyric offsets are stored in `~/.config/tfvims/` (and cached covers/lyrics in `~/.cache/tfvims/`) — updates never touch your data. Existing `~/.config/music-player/` data is automatically migrated on first launch.
-
-## Key Features
-
-- **Native Terminal Transparency**: uses `ansi_default` (`ESC[49m`) everywhere so Kitty's opacity and Hyprland's background blur show cleanly through the entire interface — no opaque boxes or blocky cell backgrounds.
-- **2-Pane Widescreen Deck** (collapses automatically on narrow tiles):
-  - **Left Deck**: 1:1 aspect-locked cover art (`ascii` / `blocks` / `braille` / `hd`) + custom animated GIF/WebP cover (`g` to import, `c` to toggle), scalable **Cyrillic + Latin** big ASCII banner, live synced lyric ribbon, seek bar, transport controls, and volume.
-  - **Right Browser**: search/URL bar, 6 tabs (`1:queue`, `2:search`, `3:favs`, `4:lists`, `5:lyrics`, `6:fx`), and a 24/60-FPS unbuffered `cava` ASCII spectrum.
-- **Synced Karaoke Lyrics (`5:lyrics`)**: LRCLIB + YouTube timed subtitles with typewriter/karaoke sweep, click-to-seek, and per-track offset nudge (`,` / `.`).
-- **Real-Time Audio DSP (`6:fx`)**: 5-band EQ, bass boost, saturation, reverb, speed (`0.5x–2.0x`), pitch lock / tape mode, presets (`phonk`, `slowed + reverb`, `nightcore`, `vocal`), and instant bypass (`x`).
-- **Native D-Bus MPRIS2 (`org.mpris.MediaPlayer2.tfvims`)**: live metadata, artwork, seek, and writable `Rate` for Quickshell / `playerctl` / media keys.
-- **Thread-Isolated Discord RPC**: runs in its own event loop thread (`--no-rpc` to disable).
+- `/` — поиск или вставка ссылки (YouTube / SoundCloud)
+- `space`, `n` / `p`, `←` / `→`, `+` / `-` — пауза, трек, перемотка, громкость
+- `1`–`6` — вкладки: очередь, поиск, избранное, плейлисты, караоке (`5:lyrics`), аудио-эффекты (`6:fx`)
+- `v` / `m` — стиль обложки / визуализатора
+- `g` / `c` — импорт / переключение своей обложки (GIF/PNG/JPG)
+- `F` (`Shift+F`) — переключить `60 ↔ 24` FPS
+- `x` — байпас DSP-эффектов, `,` / `.` — сдвиг текста караоке `±100ms`
+- `?` — полная справка, `q` — выход
