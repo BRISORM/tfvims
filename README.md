@@ -1,4 +1,5 @@
-# TFVIMS player (`tfvims`)
+# TFVIMS player (`tfvims`) daun for dauns
+
 
 Прозрачный 60-FPS ASCII TUI музыкальный плеер для YouTube и SoundCloud.  
 Репозиторий сделан для удобного распространения среди знакомых и быстрого получения обновлений.
