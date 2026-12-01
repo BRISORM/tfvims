@@ -43,6 +43,7 @@ class FakeMPV:
         self.af_calls: list[str] = []
         self.play_calls: list[str] = []
         self.volume_calls: list[int] = []
+        self.loop_file_calls: list[bool] = []
 
     @property
     def alive(self) -> bool:
@@ -53,6 +54,9 @@ class FakeMPV:
 
     def set_pause(self, paused: bool) -> None:
         pass
+
+    def set_loop_file(self, enabled: bool) -> None:
+        self.loop_file_calls.append(bool(enabled))
 
     def seek(self, seconds: float, absolute: bool = False) -> None:
         self.seek_calls.append((float(seconds), bool(absolute)))
@@ -365,3 +369,69 @@ asyncio.run(main())
         timeout=15,
     )
     assert res.returncode == 0, f"stderr: {res.stderr}\nstdout: {res.stdout}"
+
+
+@pytest.mark.asyncio
+async def test_repeat_one_toggles_mpv_loop_file_and_resyncs_on_wrap(patch_backends: list[FakeMPV]) -> None:
+    app = app_mod.MusicApp(client_id=None, viz=False, cover=False, mpris=False)
+    async with app.run_test(size=(120, 40)) as pilot:
+        mpv = patch_backends[0]
+        assert mpv.loop_file_calls[-1] is False
+
+        await pilot.press("r")  # rep:all
+        await pilot.pause()
+        assert app.repeat == 1
+        assert mpv.loop_file_calls[-1] is False
+
+        await pilot.press("r")  # rep:one
+        await pilot.pause()
+        assert app.repeat == 2
+        assert mpv.loop_file_calls[-1] is True
+
+        app.paused = False
+        app._rpc_dirty = False
+        app._on_property("time-pos", 60.0)
+        assert app._last_time_pos == pytest.approx(60.0)
+        assert app._rpc_dirty is False
+
+        # Native mpv loop-file=inf wraps position back to ~0.1s without EOF stall
+        app._on_property("time-pos", 0.1)
+        assert app.pos == pytest.approx(0.1)
+        assert app._rpc_dirty is True
+        assert app.clock.anchor_pos == pytest.approx(0.1)
+
+        await pilot.press("r")  # rep:off
+        await pilot.pause()
+        assert app.repeat == 0
+        assert mpv.loop_file_calls[-1] is False
+
+    saved = json.loads(Path(state_path()).read_text(encoding="utf-8"))
+    assert saved["repeat"] == 0
+
+
+@pytest.mark.skipif(shutil.which("mpv") is None, reason="mpv not installed")
+def test_mpv_headless_native_loop_file_inf_without_eof_stall() -> None:
+    import time
+    from src.mpv import MPVController
+
+    events: list[tuple[str, dict]] = []
+    positions: list[float] = []
+    ctrl = MPVController(
+        on_property=lambda k, v: positions.append(float(v)) if (k == "time-pos" and isinstance(v, (int, float))) else None,
+        on_event=lambda e, d: events.append((e, d)),
+    )
+    try:
+        ctrl.send(["set_property", "ao", "null"])
+        ctrl.set_loop_file(True)
+        ctrl.play("av://lavfi:sine=frequency=440:duration=0.4")
+        deadline = time.monotonic() + 3.0
+        seeks = 0
+        while time.monotonic() < deadline:
+            seeks = sum(1 for e, _ in events if e == "seek")
+            if seeks >= 2:
+                break
+            time.sleep(0.05)
+        assert seeks >= 2, f"events={events} positions={positions}"
+        assert not any(e == "end-file" and d.get("reason") == "eof" for e, d in events)
+    finally:
+        ctrl.quit()

@@ -36,6 +36,9 @@ class FakeMPV:
     def set_pitch_correction(self, v: bool) -> None:
         pass
 
+    def set_loop_file(self, enabled: bool) -> None:
+        pass
+
     def set_af(self, chain: str) -> dict:
         return {"error": "success"}
 

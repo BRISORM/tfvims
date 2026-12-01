@@ -189,8 +189,12 @@ if _HAS_DBUS:
         @LoopStatus.setter
         def LoopStatus(self, val: "s"):  # type: ignore[name-defined]
             if val in _LOOP_TO_REPEAT:
-                self._app.repeat = _LOOP_TO_REPEAT[val]
-                self._app._ui_tick()
+                fn = getattr(self._app, "set_repeat", None)
+                if callable(fn):
+                    fn(_LOOP_TO_REPEAT[val])
+                else:
+                    self._app.repeat = _LOOP_TO_REPEAT[val]
+                    self._app._ui_tick()
 
         @dbus_property()
         def Rate(self) -> "d":  # type: ignore[name-defined]

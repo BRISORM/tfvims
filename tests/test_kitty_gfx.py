@@ -92,6 +92,9 @@ async def test_music_app_kitty_ui_headless_pilot(monkeypatch: pytest.MonkeyPatch
         def set_pitch_correction(self, v: bool) -> None:
             pass
 
+        def set_loop_file(self, enabled: bool) -> None:
+            pass
+
         def set_af(self, chain: str) -> dict:
             return {"error": "success"}
 

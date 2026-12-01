@@ -61,9 +61,12 @@ class MPVController:
             "--no-force-window",
             "--audio-display=no",
             "--idle=yes",
+            "--keep-open=no",
             "--ytdl=yes",
             "--ytdl-format=bestaudio/best",
             "--cache=yes",
+            "--demuxer-max-bytes=150MiB",
+            "--demuxer-max-back-bytes=150MiB",
             f"--volume={max(0, min(130, int(volume)))}",
             f"--input-ipc-server={self._sock_path}",
         ]
@@ -196,6 +199,9 @@ class MPVController:
 
     def set_pause(self, paused: bool) -> None:
         self.send(["set_property", "pause", bool(paused)])
+
+    def set_loop_file(self, enabled: bool) -> None:
+        self.send(["set_property", "loop-file", "inf" if enabled else "no"])
 
     def seek(self, seconds: float, absolute: bool = False) -> None:
         self.send(["seek", float(seconds), "absolute" if absolute else "relative"])

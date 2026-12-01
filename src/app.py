@@ -8,6 +8,7 @@ import math
 import os
 import random
 import signal
+import threading
 import time
 from typing import Any, Optional
 
@@ -352,7 +353,9 @@ class MusicApp(App):
         self.pos: Optional[float] = None
         self.dur: Optional[float] = None
         self.paused = True
+        self._mpv_paused = False
         self.buffering = False
+        self._last_time_pos = 0.0
         self.volume = int(st.get("volume", 80))
         self.shuffle = bool(st.get("shuffle", False))
         self.repeat = int(st.get("repeat", 0)) % 3
@@ -491,6 +494,7 @@ class MusicApp(App):
                 self.custom_cover_enabled = False
         self.mpv.set_speed(self.dsp.speed)
         self.mpv.set_pitch_correction(self.dsp.pitch_lock)
+        self.mpv.set_loop_file(self.repeat == 2)
         init_af = build_af_chain(self.dsp)
         self._last_af_chain = init_af
         if init_af:
@@ -845,9 +849,12 @@ class MusicApp(App):
         self.index = i
         self.current = track
         self.pos = 0.0
+        self._last_time_pos = 0.0
         self.dur = track.duration or None
         self.paused = False
+        self._mpv_paused = False
         self.buffering = True
+        self.mpv.set_loop_file(self.repeat == 2)
         self.mpv.play(track.webpage_url)
         self.clock.sync(0.0, self.speed, False, True)
         self._schedule_lyrics_fetch(track)
@@ -951,9 +958,21 @@ class MusicApp(App):
     def _on_property(self, name: str, value: Any) -> None:
         if name == "time-pos":
             if isinstance(value, (int, float)):
-                self.pos = float(value)
+                pos_val = float(value)
+                wrapped = self.repeat == 2 and self._last_time_pos > 2.0 and pos_val < 1.5
+                self.pos = pos_val
+                self._last_time_pos = pos_val
                 self.buffering = False
                 self.clock.sync(self.pos, self.speed, self.paused, self.buffering)
+                if wrapped:
+                    self._rpc_dirty = True
+                    if getattr(self, "_thread_id", None) == threading.get_ident():
+                        self.mpris.emit_seeked(pos_val)
+                    else:
+                        try:
+                            self.call_from_thread(self.mpris.emit_seeked, pos_val)
+                        except Exception:  # noqa: BLE001
+                            pass
             else:
                 self.pos = None
         elif name == "duration":
@@ -963,7 +982,8 @@ class MusicApp(App):
                     self.current.duration = float(value)
                 self._rpc_dirty = True
         elif name == "pause":
-            self.paused = bool(value)
+            self._mpv_paused = bool(value)
+            self.paused = self._mpv_paused
             self.clock.sync(self.pos or 0.0, self.speed, self.paused, self.buffering)
             self._rpc_dirty = True
         elif name == "paused-for-cache":
@@ -978,7 +998,13 @@ class MusicApp(App):
                 cur.title = value
 
     def _on_mpv_event(self, event: str, data: dict) -> None:
-        if event == "end-file":
+        if event == "file-loaded":
+            if not self.paused and self._mpv_paused:
+                self.mpv.set_pause(False)
+        elif event == "playback-restart":
+            self.buffering = False
+            self.clock.sync(self.pos or 0.0, self.speed, self.paused, False)
+        elif event == "end-file":
             reason = data.get("reason")
             if reason == "eof":
                 self.call_from_thread(self._auto_next)
@@ -1408,11 +1434,16 @@ class MusicApp(App):
         self._ui_tick()
         self._schedule_state_save()
 
-    def action_cycle_repeat(self) -> None:
-        self.repeat = (self.repeat + 1) % 3
-        self.notify_status(REPEAT[self.repeat].replace("rep:", "repeat: "))
+    def set_repeat(self, mode: int) -> None:
+        self.repeat = int(mode) % 3
+        self.mpv.set_loop_file(self.repeat == 2)
         self._ui_tick()
         self._schedule_state_save()
+
+    def action_cycle_repeat(self) -> None:
+        nxt = (self.repeat + 1) % 3
+        self.set_repeat(nxt)
+        self.notify_status(REPEAT[self.repeat].replace("rep:", "repeat: "))
 
     def action_fav_current(self) -> None:
         if self.current is None:
